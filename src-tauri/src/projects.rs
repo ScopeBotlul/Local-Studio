@@ -137,7 +137,7 @@ fn valid_request(request: &Option<ImageRequest>) -> Result<()> {
     Ok(())
 }
 fn validate(m: &Manifest) -> Result<()> {
-    if m.format != "local-studio" || !matches!(m.version, 1 | 2 | 3 | 4 | 5) {
+    if m.format != "local-studio" || !matches!(m.version, 1 | 2 | 3 | 4 | 5 | 6) {
         return Err("project_version".into());
     }
     if m.name.trim().is_empty()
@@ -162,6 +162,9 @@ fn validate(m: &Manifest) -> Result<()> {
     valid_request(&m.request)?;
     if m.version < 4 && m.request.as_ref().is_some_and(|r| r.vae_on_cpu) {
         return Err("project_version".into());
+    }
+    if let Some(a) = m.request.as_ref().and_then(|r| r.ip_adapter.as_ref()) {
+        if m.version < 6 || !m.assets.iter().any(|asset| asset.archive_name == a.image.path && asset.sha256 == a.image.sha256 && asset.kind == "image") { return Err("project_manifest".into()); }
     }
     if let Some(reference) = m.request.as_ref().and_then(|r| r.reference.as_ref()) {
         if m.version < 4

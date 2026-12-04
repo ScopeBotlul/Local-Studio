@@ -19,6 +19,8 @@ use std::{
 
 mod catalog;
 mod edit;
+pub(crate) mod ip_adapter;
+pub use ip_adapter::IpAdapter;
 pub use edit::{image_edit_source,image_edit_mask};
 mod queue;
 pub use catalog::image_model_catalog;
@@ -45,6 +47,8 @@ pub struct ImageLora {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ImageRequest {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ip_adapter: Option<IpAdapter>,
     #[serde(default, skip_serializing_if = "ImageBackend::is_auto")]
     pub engine: ImageBackend,
     #[serde(default, skip_serializing_if = "is_false")]
@@ -186,6 +190,12 @@ fn keep_comfy_route_for_auto(has_nvidia: bool, checkpoint_registered: bool, comf
     checkpoint_registered && (comfy_ready || has_nvidia)
 }
 pub(crate) fn validate(request: &ImageRequest) -> Result<()> {
+    if let Some(adapter) = &request.ip_adapter {
+        ip_adapter::validate(adapter)?;
+        if request.reference.is_some() || request.engine == ImageBackend::Vulkan || (!request.model_path.is_empty() && !request.model_path.to_ascii_lowercase().ends_with(".safetensors")) {
+            return Err("image_ip_adapter_backend".into());
+        }
+    }
     if let Some(reference) = &request.reference {
         reference::validate(reference, request.width, request.height)?;
     }
@@ -1656,13 +1666,20 @@ pub async fn image_probe(
     backend: ImageBackend,
     has_loras: bool,
     needs_native: bool,
+    has_ip_adapter: Option<bool>,
     state: tauri::State<'_, Arc<ImageEngine>>,
 ) -> Result<ImageProbe> {
     let privacy_epoch = crate::privacy::epoch();
     let privacy_result = (async {
         let image_engine = state.inner().clone();
         tauri::async_runtime::spawn_blocking(move || {
-            image_engine.probe(&path, backend, has_loras, needs_native)
+            let mut probe = image_engine.probe(&path, if has_ip_adapter == Some(true) { ImageBackend::Comfy } else { backend }, has_loras, needs_native);
+            if has_ip_adapter == Some(true) {
+                probe.missing.extend(image_engine.comfy.ip_adapter_missing());
+                if probe.family.as_deref() != Some("SDXL") || backend == ImageBackend::Vulkan || needs_native { probe.missing.push("image_ip_adapter_backend".into()); }
+                probe.ready = probe.missing.is_empty();
+            }
+            probe
         })
             .await
             .map_err(|_| "image_storage".into())
@@ -1755,7 +1772,7 @@ pub async fn image_save(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     #[test]
     fn custom_dimensions_obey_grid_area_and_integer_limits() {
@@ -1801,8 +1818,9 @@ mod tests {
         assert_eq!(png_bytes(&path, 2048, 2048).unwrap(), data);
         assert!(png_bytes(&path, 2048, 1024).is_err());
     }
-    pub(super) fn request() -> ImageRequest {
+    pub(crate) fn request() -> ImageRequest {
         ImageRequest {
+            ip_adapter: None,
             engine: ImageBackend::Auto,
             vae_on_cpu: false,
             reference: None,

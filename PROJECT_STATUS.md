@@ -1059,3 +1059,11 @@ Als Nächstes stehen die noch offenen M0-Punkte und anschließend M1 gemäß `PL
 - Versionsdateien und Portable-Hinweise auf 0.37.2 aktualisiert. Enthält die Wan-LoRA-Auswahl und Engine-Anbindung aus Commit 97bd75d. Releasehinweise: docs/RELEASE_0.37.2.md. Bestehender Update-Signaturschlüssel unverändert.
 
 - Veröffentlichung abgeschlossen: https://github.com/ScopeBotlul/Local-Studio/releases/tag/v0.37.2 ist Latest mit Installer, Portable-ZIP, Prüfsummen und signierten Update-Metadaten.
+
+# IP-Adapter / Release 0.38.0 (2026-12-05)
+
+- Bild erstellen bietet SDXL-IP-Adapter-Konditionierung mit eigenem Referenzbild, Adapter-/CLIP-Vision-Safetensors, Stärke, Samplingzeitraum und Motiv-/Stil-/Kompositionsmodus. Bewusstes Übernehmen/Deaktivieren; Vorschau und Wiederherstellung; Ausgabegröße unabhängig vom Referenzbild. Bild bearbeiten übernimmt keinen versteckten IP-Adapter-Zustand.
+- Typisierte optionale Anfragedaten bleiben mit alten Aufträgen kompatibel. ComfyUI_IPAdapter_plus wird über feste, geprüfte Knoten angesprochen; IPAdapterAdvanced sitzt nach LoRAs vor KSampler. Kein frei importierbarer Workflow und keine automatische Installation von Modellcode oder Abhängigkeiten. Vulkan, Qwen, FaceID und IP-Adapter-Inpainting sind hier nicht unterstützt.
+- Queue prüft sichere Safetensors-Struktur, SHA-256 und Dateisperren; Referenzbilder werden je Auftrag als lokale PNG-Kopie eingefroren. Lokale ComfyUI-Eingabekopie wird nach Ausführung/Abbruch entfernt. Verwaltete Engine registriert beliebig benannte zusätzliche Modellordner; externe Engines werden nicht beendet.
+- Projekte mit IP-Adapter verwenden Format 6 und transportieren nur Referenzbilder; Gewichte bleiben externe Verweise. Auftragsmetadaten, Wiederaufnahme und Cache-Schutz berücksichtigen die zusätzlichen Referenzen. Anleitung und Grenzen: docs/IP_ADAPTER.md. Releasehinweise: docs/RELEASE_0.38.0.md.
+- Implementierung vorhanden; kein vollständiger GPU-IP-Adapter-Lauf mit echten Adaptergewichten nachgewiesen. Veröffentlichung und Prüfnachweise werden separat dokumentiert.

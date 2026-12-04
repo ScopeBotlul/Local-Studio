@@ -21,6 +21,8 @@ use std::{
 };
 
 type Result<T> = std::result::Result<T, String>;
+#[path = "comfy_ip_adapter.rs"]
+mod ip_adapter;
 const ENDPOINT: &str = "http://127.0.0.1:8188";
 
 fn attach_wan_loras(workflow: &mut Value, loras: &[(String, f32)]) {
@@ -53,6 +55,8 @@ struct Config {
     dismissed: bool,
     #[serde(default)]
     lora_paths: Vec<String>,
+    #[serde(default)]
+    conditioning_paths: std::collections::BTreeMap<String, Vec<String>>,
 }
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -648,6 +652,12 @@ impl Comfy {
             yaml.push_str(&format!(
                 "local_studio_loras_{index}:\n  base_path: '{lora_path}'\n  loras: '.'\n"
             ));
+        }
+        for folder in ["ipadapter", "clip_vision"] {
+            for (index, path) in self.conditioning_paths(folder)?.iter().enumerate() {
+                let path = path.to_string_lossy().trim_start_matches(r"\\?\").replace('\'', "''");
+                yaml.push_str(&format!("local_studio_{folder}_{index}:\n  base_path: '{path}'\n  {folder}: '.'\n"));
+            }
         }
         fs::write(&self.extra_model_paths, yaml).map_err(|_| "comfy_storage".into())
     }
@@ -1509,6 +1519,11 @@ impl Comfy {
                 }
             }
         }
+        if ["ipadapter", "clip_vision"].contains(&folder) {
+            for root in self.conditioning_paths(folder).ok()? {
+                if let Some(relative) = relative_model_path(path, &root) { return Some(relative); }
+            }
+        }
         (folder == "checkpoints")
             .then(|| relative_model_path(path, &self.external_checkpoints))
             .flatten()
@@ -1742,8 +1757,10 @@ impl Comfy {
         if self.qwen_image21_path(Path::new(&request.model_path)) {
             return self.generate_qwen_image21(request, output, cancel, update, log_detail);
         }
-        if self.register_lora_parents(&request.loras)? {
-            self.reload_after_lora_registration()?;
+        let lora_changed = self.register_lora_parents(&request.loras)?;
+        let adapter_changed = self.register_conditioning(request)?;
+        if lora_changed || adapter_changed {
+            self.reload_after_lora_registration().map_err(|error| if adapter_changed && error == "comfy_lora_restart" { "image_ip_adapter_restart".into() } else { error })?;
         }
         self.active_generations.fetch_add(1, Ordering::SeqCst);
         let _active = ActiveGeneration(&self.active_generations);
@@ -1842,6 +1859,7 @@ impl Comfy {
         workflow["2"]["inputs"]["clip"] = json!([source, 1]);
         workflow["3"]["inputs"]["clip"] = json!([source, 1]);
         workflow["5"]["inputs"]["model"] = json!([source, 0]);
+        let _ip_input = self.attach_ip_adapter(&client, request, &source, &mut workflow)?;
         let response = client
             .post(format!("{ENDPOINT}/prompt"))
             .json(&json!({"prompt":workflow,"client_id":uuid::Uuid::new_v4().to_string()}))

@@ -4,10 +4,9 @@ impl Projects {
         let Some(mut p) = self.snapshot()? else {
             return Ok(());
         };
-        let Some(reference) = p.request.as_ref().and_then(|r| r.reference.as_ref()) else {
-            return Ok(());
-        };
-        for (_, reference) in reference.inputs() {
+        let mut inputs = p.request.as_ref().and_then(|r| r.reference.as_ref()).map(|r| r.inputs()).unwrap_or_default();
+        if let Some(adapter) = p.request.as_ref().and_then(|r| r.ip_adapter.as_ref()) { inputs.push(("ip-adapter.png",adapter.image.clone())); }
+        for (_, reference) in inputs {
             if p.assets
                 .iter()
                 .any(|a| a.sha256 == reference.sha256 && a.kind == "image")
@@ -32,6 +31,12 @@ impl Projects {
     }
 }
 pub(super) fn restore_reference(p: &mut Project) -> Result<()> {
+    if let Some(a) = p.request.as_ref().and_then(|r| r.ip_adapter.as_ref()) {
+        let asset = p.assets.iter().find(|asset| asset.sha256 == a.image.sha256 && asset.archive_name == a.image.path && asset.kind == "image").ok_or("project_manifest")?;
+        let path = owned(p,asset)?;
+        crate::image_engine::reference::bytes(&a.image,&path)?;
+        p.request.as_mut().unwrap().ip_adapter.as_mut().unwrap().image.path = path.to_string_lossy().into();
+    }
     let Some(reference) = p.request.as_ref().and_then(|r| r.reference.as_ref()) else {
         return Ok(());
     };
@@ -57,6 +62,23 @@ pub(super) fn restore_reference(p: &mut Project) -> Result<()> {
 mod tests {
     use super::*;
     #[test]
+    fn ip_adapter_project_embeds_and_relinks_reference_without_weights() {
+        let t=tempfile::tempdir().unwrap();let source=t.path().join("ip.png");
+        let mut bytes=vec![];{let mut encoder=png::Encoder::new(&mut bytes,256,256);encoder.set_color(png::ColorType::Rgb);encoder.set_depth(png::BitDepth::Eight);encoder.write_header().unwrap().write_image_data(&vec![90;256*256*3]).unwrap();}
+        fs::write(&source,&bytes).unwrap();
+        let mut request=crate::image_engine::tests::request();request.model_path.clear();
+        request.ip_adapter=Some(crate::image_engine::ip_adapter::fixture(crate::image_engine::ImageReference {path:source.to_string_lossy().into(),sha256:format!("{:x}",Sha256::digest(&bytes)),width:256,height:256,strength:1.,mask:None}));
+        let projects=Projects::new(t.path()).unwrap();projects.new_project(t.path(),"IP test".into(),Some(request),false).unwrap();
+        let target=t.path().join("ip.localstudio");projects.save(&target).unwrap();
+        fs::remove_file(source).unwrap();
+        let opened=projects.open(&target,t.path(),true).unwrap();
+        let adapter=opened.request.unwrap().ip_adapter.unwrap();assert_eq!(fs::read(adapter.image.path).unwrap(),bytes);
+        let mut file=File::open(target).unwrap();let mut archive=ZipArchive::new(&mut file).unwrap();
+        let manifest=read_manifest(&mut archive).unwrap();assert_eq!(manifest.version,6);
+        assert!(manifest.request.unwrap().ip_adapter.unwrap().image.path.starts_with("media/"));
+        assert_eq!(archive.len(),2); // manifest and image only; never model weights
+    }
+    #[test]
     fn image_reference_is_embedded_and_relinked_after_source_is_removed() {
         let t = tempfile::tempdir().unwrap();
         let source = t.path().join("reference.png");
@@ -74,6 +96,7 @@ mod tests {
         fs::write(&source, &bytes).unwrap();
         let p = Projects::new(t.path()).unwrap();
         let mut r = ImageRequest {
+            ip_adapter: None,
             engine: crate::image_engine::ImageBackend::Auto,
             vae_on_cpu: false,
             reference: None,

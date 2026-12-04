@@ -223,6 +223,11 @@ impl Projects {
                 });
             }
             r.model_path.clear();
+            if let Some(a) = r.ip_adapter.as_mut() {
+                let asset = p.assets.iter().find(|asset| asset.sha256 == a.image.sha256 && asset.kind == "image").ok_or("project_manifest")?;
+                a.image.path = asset.archive_name.clone();
+                p.request.as_mut().unwrap().ip_adapter.as_mut().unwrap().image.path = owned(&p,asset)?.to_string_lossy().into();
+            }
             if let Some(reference) = r.reference.as_mut() {
                 let asset = p
                     .assets
@@ -272,7 +277,9 @@ impl Projects {
             restricted: project_restricted(&p),
             creative: p.creative.clone(),
             format: "local-studio".into(),
-            version: if project_restricted(&p) {
+            version: if request.as_ref().is_some_and(|r| r.ip_adapter.is_some()) {
+                6
+            } else if project_restricted(&p) {
                 5
             } else if request
                 .as_ref()
