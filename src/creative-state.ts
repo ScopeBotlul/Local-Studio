@@ -1,4 +1,5 @@
 import {invoke} from '@tauri-apps/api/core';
+import type {ComicDocument} from './comic-state';
 import type {EditOperation} from './editor-state';
 import type {StudioProject} from './project-api';
 export interface Stroke {shape:'brush'|'rectangle'|'ellipse';restore:boolean;size:number;hardness:number;opacity:number;points:[number,number][]}
@@ -10,7 +11,7 @@ export interface Track {id:string;name:string;audio:boolean;muted:boolean;locked
 export interface Clip {id:string;assetId:string;trackId:string;name:string;start:number;sourceIn:number;sourceOut:number;speed:number;fadeIn:number;fadeOut:number;blur:number;brightness:number;contrast:number;saturation:number;keyframes:Keyframe[]}
 export interface Caption {id:string;start:number;end:number;text:string;size:number;color:string;y:number}
 export interface Timeline {width:number;height:number;fps:number;background:string;tracks:Track[];clips:Clip[];captions:Caption[]}
-export interface Creative {revision:number;image:CanvasDocument|null;video:Timeline|null}
+export interface Creative {comic?:ComicDocument|null;revision:number;image:CanvasDocument|null;video:Timeline|null}
 export interface Probe {duration:number;width:number;height:number;audio:boolean;video:boolean}
 export interface VideoJob {id:string;name:string;status:'running'|'completed'|'cancelled'|'failed'|'interrupted';progress:number;error:string|null;output:string|null;preview:boolean;projectId:string;timeline:Timeline;format:'mp4'|'webm';bitrate:number}
 export interface CanvasPreview {dataUrl:string;width:number;height:number;bytes:number}

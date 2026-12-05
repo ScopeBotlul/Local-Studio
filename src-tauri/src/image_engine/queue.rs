@@ -121,14 +121,14 @@ impl ImageEngine {
             lora.sha256 = Some(digest);
             extensions.push(file);
         }
-        if let Some(adapter) = &mut request.ip_adapter { extensions.extend(ip_adapter::pin(adapter, &self.stopped)?); }
+        for adapter in request.adapters_mut() { extensions.extend(ip_adapter::pin(adapter, &self.stopped)?); }
         let probe = self.probe(
             &request.model_path,
-            if request.ip_adapter.is_some() { ImageBackend::Comfy } else { request.engine },
+            if request.adapters().next().is_some() { ImageBackend::Comfy } else { request.engine },
             !request.loras.is_empty(),
             request.reference.is_some(),
         );
-        if request.ip_adapter.is_some() {
+        if request.adapters().next().is_some() {
             let missing = self.comfy.ip_adapter_missing();
             if !missing.is_empty() { return Err(format!("image_not_ready: {}", missing.join(", "))); }
         }
@@ -264,7 +264,7 @@ impl ImageEngine {
                 }
             }
         }
-        if let Some(adapter) = &mut job.request.ip_adapter { adapter.image.path = directory.join("ip-adapter.png").to_string_lossy().into(); }
+        for (index,adapter) in job.request.adapters_mut().enumerate() { adapter.image.path = directory.join(ip_adapter::input_name(index)).to_string_lossy().into(); }
         job.status = "queued".into();
         job.phase = "queued".into();
         job.error = None;

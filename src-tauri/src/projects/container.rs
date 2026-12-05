@@ -223,10 +223,10 @@ impl Projects {
                 });
             }
             r.model_path.clear();
-            if let Some(a) = r.ip_adapter.as_mut() {
+            for a in r.adapters_mut() {
                 let asset = p.assets.iter().find(|asset| asset.sha256 == a.image.sha256 && asset.kind == "image").ok_or("project_manifest")?;
                 a.image.path = asset.archive_name.clone();
-                p.request.as_mut().unwrap().ip_adapter.as_mut().unwrap().image.path = owned(&p,asset)?.to_string_lossy().into();
+
             }
             if let Some(reference) = r.reference.as_mut() {
                 let asset = p
@@ -246,6 +246,8 @@ impl Projects {
                 }
             }
         }
+        let paths=request.iter().flat_map(|r|r.adapters()).map(|a|{let asset=p.assets.iter().find(|asset|asset.archive_name==a.image.path).ok_or("project_manifest")?;Ok(owned(&p,asset)?.to_string_lossy().into_owned())}).collect::<Result<Vec<_>>>()?;
+        if let Some(r)=&mut p.request {for (a,path) in r.adapters_mut().zip(paths){a.image.path=path;}}
         if let Some(reference) = request.as_ref().and_then(|r| r.reference.as_ref()) {
             let asset = p
                 .assets
@@ -277,7 +279,9 @@ impl Projects {
             restricted: project_restricted(&p),
             creative: p.creative.clone(),
             format: "local-studio".into(),
-            version: if request.as_ref().is_some_and(|r| r.ip_adapter.is_some()) {
+            version: if p.creative.as_ref().is_some_and(|c|c.comic.is_some()) || request.as_ref().is_some_and(|r|!r.conditioning.is_empty()) {
+                7
+            } else if request.as_ref().is_some_and(|r| r.ip_adapter.is_some()) {
                 6
             } else if project_restricted(&p) {
                 5

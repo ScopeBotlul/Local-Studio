@@ -12,7 +12,7 @@ pub struct IpAdapter {
     pub end: f32,
     pub mode: String,
 }
-pub(super) fn validate(a: &IpAdapter) -> Result<()> {
+pub(crate) fn validate(a: &IpAdapter) -> Result<()> {
     reference::validate(&a.image, a.image.width, a.image.height)?;
     if a.image.mask.is_some() || !valid_dimensions(a.image.width, a.image.height)
         || !a.weight.is_finite() || !(0.0..=2.0).contains(&a.weight)
@@ -41,9 +41,9 @@ pub(super) fn pin(a: &mut IpAdapter, cancel: &AtomicBool) -> Result<Vec<File>> {
     Ok(pins)
 }
 pub(super) fn prepare(request: &ImageRequest, directory: &Path, resume: bool) -> Result<()> {
-    if let Some(a) = &request.ip_adapter {
+    for (index,a) in request.adapters().enumerate() {
         let data = reference::bytes(&a.image, Path::new(&a.image.path))?;
-        let path = directory.join("ip-adapter.png");
+        let path = directory.join(input_name(index));
         if resume {
             reference::bytes(&a.image, &path)?;
         } else {
@@ -55,6 +55,7 @@ pub(super) fn prepare(request: &ImageRequest, directory: &Path, resume: bool) ->
     Ok(())
 }
 
+pub(crate) fn input_name(index:usize) -> String { if index==0 { "ip-adapter.png".into() } else { format!("ip-adapter-{index}.png") } }
 #[cfg(test)]
 pub(crate) fn fixture(image: ImageReference) -> IpAdapter {
     IpAdapter { image, model: ImageLora {path:"adapter.safetensors".into(),strength:1.,sha256:None}, vision: ImageLora {path:"vision.safetensors".into(),strength:1.,sha256:None}, weight:0.6,start:0.,end:1.,mode:"linear".into() }
@@ -92,9 +93,10 @@ mod tests {
         let cancel=AtomicBool::new(false);
         let pins=pin(&mut a,&cancel).unwrap();assert_eq!(a.model.sha256.as_ref().unwrap().len(),64);
         assert!(fs::write(&a.model.path,b"changed").is_err());drop(pins);
-        let mut r=super::super::tests::request();r.ip_adapter=Some(a.clone());
+        let mut r=super::super::tests::request();r.ip_adapter=Some(a.clone());r.conditioning=vec![a.clone()];
         let out=t.path().join("job");fs::create_dir(&out).unwrap();prepare(&r,&out,false).unwrap();
-        r.ip_adapter.as_mut().unwrap().image.path=out.join("ip-adapter.png").to_string_lossy().into();
+        for (i,adapter) in r.adapters_mut().enumerate(){adapter.image.path=out.join(input_name(i)).to_string_lossy().into();}
+        assert_eq!(fs::read(out.join("ip-adapter-1.png")).unwrap(),data);
         fs::remove_file(image).unwrap();prepare(&r,&out,true).unwrap();assert_eq!(fs::read(out.join("ip-adapter.png")).unwrap(),data);
         a.model.sha256=Some("0".repeat(64));assert_eq!(pin(&mut a,&cancel).err().unwrap(),"image_ip_adapter_changed");
     }

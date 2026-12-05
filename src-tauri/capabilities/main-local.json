@@ -4,6 +4,8 @@
   "description": "Privileged commands for the local main webview only; hf-website has no capability.",
   "local": true,
   "permissions": [
+    "allow-comic-reference",
+    "allow-comic-overlay",
     "allow-bug-report-preview",
     "allow-bug-report-submit",
     "allow-bug-report-open-folder",

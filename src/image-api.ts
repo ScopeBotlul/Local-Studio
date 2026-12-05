@@ -5,7 +5,7 @@ export interface ImageReference {mask?:ImageMask|null;path:string;sha256:string;
 export interface ImageLora {path:string;strength:number;sha256?:string|null}
 export interface IpAdapter {image:ImageReference;model:ImageLora;vision:ImageLora;weight:number;start:number;end:number;mode:'linear'|'style transfer'|'composition'}
 export type ImageBackend='auto'|'vulkan'|'comfy';
-export interface ImageRequest { ipAdapter?:IpAdapter|null; engine?:ImageBackend; vaeOnCpu?:boolean; reference?:ImageReference|null; loras?:ImageLora[]; modelPath: string; prompt: string; negativePrompt: string; width: number; height: number; steps: number; guidance: number; seed: number; sampler: string; }
+export interface ImageRequest { conditioning?:IpAdapter[]; ipAdapter?:IpAdapter|null; engine?:ImageBackend; vaeOnCpu?:boolean; reference?:ImageReference|null; loras?:ImageLora[]; modelPath: string; prompt: string; negativePrompt: string; width: number; height: number; steps: number; guidance: number; seed: number; sampler: string; }
 export interface ImageJob {restricted?:boolean;locked?:boolean; batch?:{id:string;index:number;count:number}|null; samplingSteps?:number|null; id: string; request: ImageRequest; status: string; phase: string; step: number; hashedBytes: number; modelBytes: number; modelSha256: string | null; runtime: string; device: string; createdAt: string; elapsedMs: number; error: string | null; output: string | null; savedPath: string | null; logTail: string; discarded: boolean; startedAt: string | null; finishedAt: string | null; queuePosition: number | null; }
 export interface ImageProbe { ready: boolean; family: string | null; modelBytes: number | null; missing: string[]; runtime: string; device: string | null; vramBytes: number | null; modelLicense: string; runtimeLicense: string; }
 export interface ImageModel {id:string;name:string;path:string;totalBytes:number;restricted:boolean}
@@ -52,12 +52,14 @@ export const imageApi = {
 };
 
 const errors: Record<string, [string, string]> = {
+  comic_parameters:['Ungültige Comic-Einstellungen: Referenzen, Szenen, Seeds, Seitenformat und Sprechblasen prüfen.','Invalid comic settings: check references, scenes, seeds, page size and speech bubbles.'],
   image_ip_adapter_parameters:['IP-Adapter: gültiges Bild und Safetensors wählen; Stärke 0–2, Start kleiner als Ende (0–1).','IP-Adapter: choose a valid image and safetensors; weight 0–2, start before end (0–1).'],
   image_ip_adapter_backend:['IP-Adapter unterstützt hier SDXL mit ComfyUI. Nicht mit Vulkan, Qwen oder Inpainting kombinierbar.','IP-Adapter requires SDXL with ComfyUI. Cannot be combined with Vulkan, Qwen or inpainting.'],
   image_ip_adapter_nodes:['ComfyUI_IPAdapter_plus fehlt oder ist inkompatibel. Die Erweiterung in deiner ComfyUI-Installation einrichten und die Engine neu starten.','ComfyUI_IPAdapter_plus is missing or incompatible. Set up the extension in your ComfyUI installation and restart the engine.'],
   image_ip_adapter_path:['IP-Adapter oder CLIP Vision ist nicht als gültige lokale Safetensors-Datei erreichbar.','IP-Adapter or CLIP Vision is not accessible as a valid local safetensors file.'],
   image_ip_adapter_changed:['IP-Adapter oder CLIP Vision wurde verändert. Datei erneut auswählen.','IP-Adapter or CLIP Vision changed. Select the file again.'],
   image_ip_adapter_unavailable:['ComfyUI sieht die Adapterdateien noch nicht. Modellordner prüfen und Engine neu starten.','ComfyUI cannot see the adapter files yet. Check model folders and restart the engine.'],
+  image_ip_adapter_cache_nodes:['Comic Studio benoetigt IPAdapterEncoder und IPAdapterEmbeds aus ComfyUI_IPAdapter_plus. Erweiterung aktualisieren.','Comic Studio requires IPAdapterEncoder and IPAdapterEmbeds from ComfyUI_IPAdapter_plus. Update the extension.'],
   image_ip_adapter_restart:['Die externe ComfyUI-Engine kennt die zusätzlichen Ordner nicht. Starte die von Local Studio verwaltete Engine oder lege Adapter und CLIP Vision in deren models/ipadapter bzw. models/clip_vision ab.','The external ComfyUI engine does not know the added folders. Start the engine managed by Local Studio or place adapter and CLIP Vision in its models/ipadapter and models/clip_vision folders.'],
   image_mask:['Die Maske muss ein undurchsichtiges PNG mit gleichen RGB-Grauwerten und mindestens einem hellen Bereich sein. Weiß wird bearbeitet, Schwarz bleibt erhalten.','The mask must be an opaque grayscale PNG with at least one non-black area. White is edited, black is preserved.'],
   resource_memory:['Zu wenig freier RAM für diese Bild-Engine. Schließe speicherintensive Programme oder wähle ComfyUI.','Not enough free RAM for this image engine. Close memory-heavy apps or select ComfyUI.'],

@@ -5,7 +5,7 @@ impl Projects {
             return Ok(());
         };
         let mut inputs = p.request.as_ref().and_then(|r| r.reference.as_ref()).map(|r| r.inputs()).unwrap_or_default();
-        if let Some(adapter) = p.request.as_ref().and_then(|r| r.ip_adapter.as_ref()) { inputs.push(("ip-adapter.png",adapter.image.clone())); }
+        if let Some(request) = &p.request { for adapter in request.adapters() { inputs.push(("ip-adapter.png",adapter.image.clone())); } }
         for (_, reference) in inputs {
             if p.assets
                 .iter()
@@ -31,12 +31,10 @@ impl Projects {
     }
 }
 pub(super) fn restore_reference(p: &mut Project) -> Result<()> {
-    if let Some(a) = p.request.as_ref().and_then(|r| r.ip_adapter.as_ref()) {
-        let asset = p.assets.iter().find(|asset| asset.sha256 == a.image.sha256 && asset.archive_name == a.image.path && asset.kind == "image").ok_or("project_manifest")?;
-        let path = owned(p,asset)?;
-        crate::image_engine::reference::bytes(&a.image,&path)?;
-        p.request.as_mut().unwrap().ip_adapter.as_mut().unwrap().image.path = path.to_string_lossy().into();
-    }
+    let adapters=p.request.as_ref().map(|r|r.adapters().cloned().collect::<Vec<_>>()).unwrap_or_default();
+    let mut paths=Vec::new();
+    for a in adapters { let asset=p.assets.iter().find(|asset|asset.sha256==a.image.sha256&&asset.archive_name==a.image.path&&asset.kind=="image").ok_or("project_manifest")?;let path=owned(p,asset)?;crate::image_engine::reference::bytes(&a.image,&path)?;paths.push(path); }
+    if let Some(r)=&mut p.request {for (a,path) in r.adapters_mut().zip(paths) {a.image.path=path.to_string_lossy().into();}}
     let Some(reference) = p.request.as_ref().and_then(|r| r.reference.as_ref()) else {
         return Ok(());
     };
@@ -96,6 +94,7 @@ mod tests {
         fs::write(&source, &bytes).unwrap();
         let p = Projects::new(t.path()).unwrap();
         let mut r = ImageRequest {
+            conditioning: vec![],
             ip_adapter: None,
             engine: crate::image_engine::ImageBackend::Auto,
             vae_on_cpu: false,

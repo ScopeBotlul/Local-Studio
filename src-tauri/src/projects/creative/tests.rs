@@ -1,5 +1,27 @@
 use super::*;
 #[test]
+fn comic_roundtrip_retains_storyboard_references_seeds_and_protects_assets() {
+    use super::super::comic::*;
+    let tmp=tempfile::tempdir().unwrap();let projects=Projects::new(tmp.path()).unwrap();
+    projects.new_project(tmp.path(),"Comic".into(),None,false).unwrap();
+    let source=tmp.path().join("ref.png");image::RgbaImage::from_pixel(256,256,image::Rgba([120,30,40,255])).save(&source).unwrap();
+    let p=projects.add(vec![source.to_string_lossy().into()]).unwrap();let asset=p.assets[0].id.clone();
+    let mut settings=crate::image_engine::tests::request();settings.model_path.clear();
+    let guide=Guide{asset_id:asset.clone(),model_path:"adapter.safetensors".into(),vision_path:"vision.safetensors".into(),weight:0.6,start:0.,end:1.,mode:"linear".into()};
+    let character=Character{id:uuid(),name:"Hero".into(),prompt:"blue coat".into(),guide:Some(guide.clone())};
+    let scene=Scene{id:uuid(),name:"First".into(),prompt:"walking".into(),characters:vec![character.id.clone()],seed:42,job_id:None,asset_id:Some(asset.clone()),composition:None,balloons:vec![Balloon{id:uuid(),text:"Hello".into(),x:0.1,y:0.1,width:0.6,height:0.2,size:24}]};
+    let comic=Comic{settings,style_prompt:"ink".into(),negative_prompt:"blur".into(),style:Some(guide),composition:None,characters:vec![character],scenes:vec![scene],page_width:1600,page_height:2400,columns:2,rows:3,gutter:24};
+    let creative=Creative{comic:Some(comic.clone()),revision:0,image:None,video:None};
+    projects.store_creative(&p.id,0,creative).unwrap();assert_eq!(projects.remove(&asset).err().unwrap(),"creative_in_use");
+    let target=tmp.path().join("comic.localstudio");projects.save(&target).unwrap();fs::remove_file(source).unwrap();
+    let opened=projects.open(&target,tmp.path(),true).unwrap();let restored=opened.creative.unwrap().comic.unwrap();
+    assert_eq!(restored.scenes[0].seed,42);assert_eq!(restored.characters[0].prompt,"blue coat");assert_eq!(restored.scenes[0].balloons[0].text,"Hello");
+    let mut bad=restored.clone();bad.scenes[0].characters.push("missing".into());assert!(bad.validate(&opened.assets).is_err());
+    bad=restored.clone();bad.scenes[0].balloons[0].width=2.;assert!(bad.validate(&opened.assets).is_err());
+    bad=restored;bad.style.as_mut().unwrap().asset_id="missing".into();assert!(bad.validate(&opened.assets).is_err());
+    let old:Creative=serde_json::from_str(r#"{"revision":0,"image":null,"video":null}"#).unwrap();assert!(old.comic.is_none());
+}
+#[test]
 fn creative_roundtrip_original_protection_and_revisions() {
     let tmp = tempfile::tempdir().unwrap();
     let projects = Projects::new(tmp.path()).unwrap();
@@ -30,6 +52,7 @@ fn creative_roundtrip_original_protection_and_revisions() {
         mask: None,
     };
     let mut doc = Creative {
+        comic: None,
         revision: 0,
         image: Some(Canvas {
             width: 4,
@@ -95,6 +118,7 @@ fn timeline_rejects_invalid_tracks_times_and_script_fields() {
     let check = |t: Timeline| {
         validate(
             &Creative {
+                comic: None,
                 revision: 0,
                 image: None,
                 video: Some(t),

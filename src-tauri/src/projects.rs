@@ -1,4 +1,6 @@
 pub mod creative;
+pub mod comic;
+pub use comic::{comic_reference,comic_overlay};
 pub use creative::{
     canvas_export, canvas_export_mask, canvas_preview, caption_read, caption_write, media_cancel,
     media_info, media_prepare, media_status, project_creative_save, video_cancel, video_frame,
@@ -25,9 +27,9 @@ use std::{
 };
 use zip::{write::SimpleFileOptions, CompressionMethod, ZipArchive, ZipWriter};
 type Result<T> = std::result::Result<T, String>;
-const MAX_MEDIA: usize = 100;
+const MAX_MEDIA: usize = 10_000;
 const MAX_BYTES: u64 = 2 * 1024 * 1024 * 1024;
-const MAX_MANIFEST: u64 = 1024 * 1024;
+const MAX_MANIFEST: u64 = 32 * 1024 * 1024;
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -137,7 +139,7 @@ fn valid_request(request: &Option<ImageRequest>) -> Result<()> {
     Ok(())
 }
 fn validate(m: &Manifest) -> Result<()> {
-    if m.format != "local-studio" || !matches!(m.version, 1 | 2 | 3 | 4 | 5 | 6) {
+    if m.format != "local-studio" || !matches!(m.version, 1 | 2 | 3 | 4 | 5 | 6 | 7) {
         return Err("project_version".into());
     }
     if m.name.trim().is_empty()
@@ -154,16 +156,18 @@ fn validate(m: &Manifest) -> Result<()> {
         if m.version < 3 {
             return Err("project_version".into());
         }
+        if c.comic.is_some() && m.version<7 {return Err("project_version".into());}
         creative::validate(c, &m.assets)?;
     }
     if m.version < 5 && (m.restricted || m.assets.iter().any(|a| a.restricted)) {
         return Err("project_version".into());
     }
+    if m.version<7 && m.request.as_ref().is_some_and(|r|!r.conditioning.is_empty()){return Err("project_version".into());}
     valid_request(&m.request)?;
     if m.version < 4 && m.request.as_ref().is_some_and(|r| r.vae_on_cpu) {
         return Err("project_version".into());
     }
-    if let Some(a) = m.request.as_ref().and_then(|r| r.ip_adapter.as_ref()) {
+    for a in m.request.iter().flat_map(|r|r.adapters()) {
         if m.version < 6 || !m.assets.iter().any(|asset| asset.archive_name == a.image.path && asset.sha256 == a.image.sha256 && asset.kind == "image") { return Err("project_manifest".into()); }
     }
     if let Some(reference) = m.request.as_ref().and_then(|r| r.reference.as_ref()) {

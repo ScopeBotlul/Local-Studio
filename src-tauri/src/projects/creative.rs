@@ -14,6 +14,8 @@ pub use video::{
 #[derive(Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Creative {
+    #[serde(default,skip_serializing_if="Option::is_none")]
+    pub comic:Option<super::comic::Comic>,
     pub revision: u64,
     pub image: Option<Canvas>,
     pub video: Option<Timeline>,
@@ -159,6 +161,7 @@ fn name(s: &str) -> bool {
     !s.trim().is_empty() && s.len() <= 180 && !s.chars().any(char::is_control)
 }
 pub fn referenced(c: &Creative, id: &str) -> bool {
+    if c.comic.as_ref().is_some_and(|comic|comic.referenced(id)){return true;}
     c.image
         .as_ref()
         .is_some_and(|d| d.layers.iter().any(|l| l.asset_id == id))
@@ -167,6 +170,7 @@ pub fn referenced(c: &Creative, id: &str) -> bool {
             .is_some_and(|t| t.clips.iter().any(|l| l.asset_id == id))
 }
 pub fn validate(c: &Creative, assets: &[Asset]) -> Result<()> {
+    if let Some(comic)=&c.comic {comic.validate(assets)?;}
     let asset = |id: &str| {
         assets
             .iter()
@@ -305,7 +309,7 @@ pub fn validate(c: &Creative, assets: &[Asset]) -> Result<()> {
             bounded(c.y, 0., 1.)?;
         }
     }
-    if serde_json::to_vec(c).map_err(err)?.len() > 750_000 {
+    if serde_json::to_vec(c).map_err(err)?.len() > 24 * 1024 * 1024 {
         return Err("creative_limit".into());
     }
     Ok(())

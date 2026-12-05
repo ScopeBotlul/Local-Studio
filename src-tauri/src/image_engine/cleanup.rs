@@ -29,7 +29,7 @@ fn workspace_uses(workspace: &ImageWorkspace, path: &Path) -> bool {
         .iter()
         .chain(workspace.models.values())
         .any(|r| {
-            r.ip_adapter.as_ref().is_some_and(|a| key(&a.image.path) == target) || r.reference.as_ref().is_some_and(|r| {
+            r.adapters().any(|a| key(&a.image.path) == target) || r.reference.as_ref().is_some_and(|r| {
                 r.inputs()
                     .iter()
                     .any(|(_, input)| key(&input.path) == target)
@@ -89,7 +89,7 @@ fn known(job: &ImageJob, path: &Path) -> bool {
             .reference
             .as_ref()
             .is_some_and(|r| reference::bytes(r, path).is_ok()),
-        Some("ip-adapter.png") => job.request.ip_adapter.as_ref().is_some_and(|a| reference::bytes(&a.image,path).is_ok()),
+        Some(name) if name.starts_with("ip-adapter") && name.ends_with(".png") => job.request.adapters().enumerate().any(|(i,a)| name == ip_adapter::input_name(i) && reference::bytes(&a.image,path).is_ok()),
         Some("mask.png") => job
             .request
             .reference
@@ -115,8 +115,8 @@ impl ImageEngine {
                 "reference.png",
                 "mask.png",
                 "ip-adapter.png",
-            ] {
-                let path = directory.join(name);
+            ].into_iter().map(String::from).chain((1..job.request.adapters().count()).map(ip_adapter::input_name)) {
+                let path = directory.join(&name);
                 if !path.exists() {
                     continue;
                 }

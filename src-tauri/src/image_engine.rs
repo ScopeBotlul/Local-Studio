@@ -18,7 +18,7 @@ use std::{
 };
 
 mod catalog;
-mod edit;
+pub(crate) mod edit;
 pub(crate) mod ip_adapter;
 pub use ip_adapter::IpAdapter;
 pub use edit::{image_edit_source,image_edit_mask};
@@ -47,6 +47,8 @@ pub struct ImageLora {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ImageRequest {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub conditioning: Vec<IpAdapter>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ip_adapter: Option<IpAdapter>,
     #[serde(default, skip_serializing_if = "ImageBackend::is_auto")]
@@ -68,6 +70,10 @@ pub struct ImageRequest {
     pub sampler: String,
 }
 
+impl ImageRequest {
+    pub(crate) fn adapters(&self) -> impl Iterator<Item=&IpAdapter> { self.ip_adapter.iter().chain(self.conditioning.iter()) }
+    pub(crate) fn adapters_mut(&mut self) -> impl Iterator<Item=&mut IpAdapter> { self.ip_adapter.iter_mut().chain(self.conditioning.iter_mut()) }
+}
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ImageBackend {
@@ -190,7 +196,8 @@ fn keep_comfy_route_for_auto(has_nvidia: bool, checkpoint_registered: bool, comf
     checkpoint_registered && (comfy_ready || has_nvidia)
 }
 pub(crate) fn validate(request: &ImageRequest) -> Result<()> {
-    if let Some(adapter) = &request.ip_adapter {
+    if request.adapters().count() > 16 { return Err("image_ip_adapter_parameters".into()); }
+    for adapter in request.adapters() {
         ip_adapter::validate(adapter)?;
         if request.reference.is_some() || request.engine == ImageBackend::Vulkan || (!request.model_path.is_empty() && !request.model_path.to_ascii_lowercase().ends_with(".safetensors")) {
             return Err("image_ip_adapter_backend".into());
@@ -1820,6 +1827,7 @@ pub(crate) mod tests {
     }
     pub(crate) fn request() -> ImageRequest {
         ImageRequest {
+            conditioning: vec![],
             ip_adapter: None,
             engine: ImageBackend::Auto,
             vae_on_cpu: false,

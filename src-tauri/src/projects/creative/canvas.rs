@@ -174,6 +174,7 @@ fn sample(i: &RgbaImage, x: f64, y: f64) -> [f64; 4] {
 pub(super) fn render(p: &Project, d: &Canvas, width: u32, height: u32) -> Result<RgbaImage> {
     validate(
         &Creative {
+            comic: None,
             revision: 0,
             image: Some(d.clone()),
             video: None,
@@ -262,6 +263,7 @@ pub async fn canvas_preview(
             let image = if let Some(id) = mask_layer {
                 validate(
                     &Creative {
+                        comic: None,
                         revision: 0,
                         image: Some(document.clone()),
                         video: None,

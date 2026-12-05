@@ -1,6 +1,7 @@
 use super::*;
 fn request() -> ImageRequest {
     ImageRequest {
+        conditioning: vec![],
         ip_adapter: None,
         engine: crate::image_engine::ImageBackend::Auto,
         vae_on_cpu: false,

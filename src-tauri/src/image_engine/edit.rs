@@ -23,7 +23,7 @@ fn store(temporary: &Path, data: &[u8], width: u32, height: u32) -> Result<Image
         mask: None,
     })
 }
-fn prepare(path: &Path, temporary: &Path) -> Result<ReferencePreview> {
+pub(crate) fn prepare(path: &Path, temporary: &Path) -> Result<ReferencePreview> {
     crate::privacy::check(path)?;
     let mut file = crate::gallery::lock_file(path)?;
     if file.metadata().map_err(|_| "image_path")?.len() > 32 * 1024 * 1024 {

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-comic-overlay"
+description = "Enables the comic_overlay command without any pre-configured scope."
+commands.allow = ["comic_overlay"]
+
+[[permission]]
+identifier = "deny-comic-overlay"
+description = "Denies the comic_overlay command without any pre-configured scope."
+commands.deny = ["comic_overlay"]

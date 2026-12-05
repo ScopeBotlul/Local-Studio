@@ -653,6 +653,7 @@ pub async fn video_start(
         let p = state.creative_snapshot(&id)?;
         validate(
             &Creative {
+                comic: None,
                 revision: 0,
                 image: None,
                 video: Some(timeline.clone()),

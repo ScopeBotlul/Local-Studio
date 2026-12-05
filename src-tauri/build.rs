@@ -72,6 +72,8 @@ fn main() {
             "caption_write",
             "project_creative_save",
             "canvas_preview",
+            "comic_reference",
+            "comic_overlay",
             "canvas_export",
             "canvas_export_mask",
             "video_probe",

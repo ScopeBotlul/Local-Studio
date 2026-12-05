@@ -386,6 +386,7 @@ fn run_tool(
                 return Err("ai_image_model".into());
             }
             let request = ImageRequest {
+                conditioning: vec![],
                 ip_adapter: None,
                 engine: crate::image_engine::ImageBackend::Auto,
                 vae_on_cpu: false,

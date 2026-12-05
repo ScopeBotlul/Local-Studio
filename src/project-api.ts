@@ -38,7 +38,7 @@ const errors: Record<string, [string, string]> = {
   project_archive: ['Der Projektcontainer ist ungültig oder beschädigt.', 'The project archive is invalid or damaged.'],
   project_manifest: ['Die Projektdaten sind ungültig.', 'The project data is invalid.'],
   project_version: ['Dieses Projektformat wird noch nicht unterstützt.', 'This project format is not supported.'],
-  project_limit: ['Maximal 100 Medien und insgesamt 2 GB pro Projekt.', 'Projects support up to 100 media files and 2 GB total.'],
+  project_limit: ['Maximal 10.000 Medien und insgesamt 2 GB pro Projekt.', 'Projects support up to 10,000 media files and 2 GB total.'],
   project_hash: ['Eine Projektdatei wurde verändert oder ist beschädigt.', 'A project file has changed or is damaged.'],
   project_changed: ['Projekt oder Datei wurde zwischenzeitlich verändert. Bitte unter einem neuen Namen speichern.', 'The project or file changed. Save under a new name.'],
   project_collision: ['Diese Datei gehört nicht zum geöffneten Projekt. Bitte einen freien Dateinamen wählen.', 'This file is not the current project. Choose an unused filename.'],

@@ -19,7 +19,8 @@ pub async fn canvas_export_mask(
     tauri::async_runtime::spawn_blocking(move || {
         let _permit = permit;
         let project = projects.creative_snapshot(&id)?;
-        validate(&Creative { revision: 0, image: Some(document.clone()), video: None }, &project.assets)?;
+        validate(&Creative { comic:None,
+            revision: 0, image: Some(document.clone()), video: None }, &project.assets)?;
         let layer = document.layers.iter().find(|l| l.id == layer_id).ok_or("creative_source")?;
         let mask = layer.mask.as_ref().ok_or("creative_parameters")?;
         let (_, _, file, _pins) = Projects::creative_source(&project, &layer.asset_id)?;
