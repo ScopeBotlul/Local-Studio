@@ -1075,6 +1075,8 @@ Nachtrag nach Release 0.39.0: Comic Studio besitzt nun das bisher fehlende Model
 
 Veröffentlichungsschritt auf ausdrücklichen Nutzerwunsch: Dropdown-Ergänzung als Version 0.39.1 gebaut, mit Inno-Installer und Portable-ZIP. Die frühere Quellstand-Notiz wird durch diesen Build ergänzt. Gezielte Releaseprüfung und Paketprüfung bestanden; Releasehinweise docs/RELEASE_0.39.1.md. Keine neue GPU-Qualitäts- oder Installationsabnahme.
 
+Veröffentlichung abgeschlossen: https://github.com/ScopeBotlul/Local-Studio/releases/tag/v0.39.1 ist Latest mit Installer, Portable-ZIP, SHA256SUMS und signierten Update-Metadaten. Beide öffentlichen Pakete vollständig zurückgeladen, Prüfsummen und Signatur verifiziert. Keine Nutzerdateien oder Modellgewichte veröffentlicht.
+
 Veröffentlichungsschritt auf ausdrücklichen Nutzerwunsch: Version 0.39.0 mit Comic Studio als optimierte Windows-App, Inno-Installer und Portable-ZIP gebaut. Update-Daten mit bestehendem Schlüssel signiert; geprüfte Pakete für ScopeBotlul/Local-Studio vorbereitet. Releasehinweise: docs/RELEASE_0.39.0.md. Die nachfolgenden Entwicklungsnotizen beschreiben den Stand vor diesem Build; die separate Releaseprüfung steht in TEST_MATRIX.md.
 
 Veröffentlichung abgeschlossen: https://github.com/ScopeBotlul/Local-Studio/releases/tag/v0.39.0 ist Latest mit Installer, Portable-ZIP, SHA256SUMS und signierten Update-Metadaten. Beide öffentlichen Pakete vollständig zurückgeladen und verifiziert; keine Modellgewichte oder Nutzerdateien veröffentlicht. Comic-GPU-Qualitätsprüfung steht weiterhin aus.
