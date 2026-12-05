@@ -12,7 +12,9 @@ fn comic_roundtrip_retains_storyboard_references_seeds_and_protects_assets() {
     let scene=Scene{id:uuid(),name:"First".into(),prompt:"walking".into(),characters:vec![character.id.clone()],seed:42,job_id:None,asset_id:Some(asset.clone()),composition:None,balloons:vec![Balloon{id:uuid(),text:"Hello".into(),x:0.1,y:0.1,width:0.6,height:0.2,size:24}]};
     let comic=Comic{settings,style_prompt:"ink".into(),negative_prompt:"blur".into(),style:Some(guide),composition:None,characters:vec![character],scenes:vec![scene],page_width:1600,page_height:2400,columns:2,rows:3,gutter:24};
     let creative=Creative{comic:Some(comic.clone()),revision:0,image:None,video:None};
-    projects.store_creative(&p.id,0,creative).unwrap();assert_eq!(projects.remove(&asset).err().unwrap(),"creative_in_use");
+      projects.store_creative(&p.id,0,creative).unwrap();assert_eq!(projects.remove(&asset).err().unwrap(),"creative_in_use");
+      drop(projects);let projects=Projects::new(tmp.path()).unwrap();assert!(projects.snapshot().unwrap().unwrap().recovery);
+      let recovered=projects.recover().unwrap();assert_eq!(recovered.creative.as_ref().unwrap().comic.as_ref().unwrap().scenes[0].seed,42);
     let target=tmp.path().join("comic.localstudio");projects.save(&target).unwrap();fs::remove_file(source).unwrap();
     let opened=projects.open(&target,tmp.path(),true).unwrap();let restored=opened.creative.unwrap().comic.unwrap();
     assert_eq!(restored.scenes[0].seed,42);assert_eq!(restored.characters[0].prompt,"blue coat");assert_eq!(restored.scenes[0].balloons[0].text,"Hello");

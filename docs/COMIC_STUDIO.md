@@ -2,6 +2,8 @@
 
 Comic Studio steht direkt rechts neben **Bild erstellen**. Ein Comic gehört zum bestehenden Local-Studio-Projekt; es gibt keinen zweiten Projektmanager. Die normale Datei-Menüleiste, Öffnen/Speichern und Wiederherstellung bleiben zuständig.
 
+Nach einem Neustart kann der letzte Arbeitsstand zunächst schreibgeschützt sein. **Comic fortsetzen** im Hinweis über den Einstellungen stellt das Projekt mit seinen Referenzen, Szenen und Seeds wieder her und gibt die Eingaben frei. In Version 0.39.1 erfolgt dies noch über die Glocke → **Projekt wiederherstellen**.
+
 ## Serie einrichten
 
 1. Comic im aktuellen Projekt anlegen und einen vollständigen SDXL-Checkpoint aus dem Modell-Dropdown wählen. Die Liste verwendet dieselbe Bibliothek wie das Bildstudio und zeigt die Größe in GB; Qwen-GGUFs werden hier ausgefiltert. Eigene Dateien können weiterhin direkt gewählt werden. Die Liste wird beim Öffnen des Comic-Bereichs aktualisiert. Bildformat, Schritte, Guidance und Sampler einstellen.

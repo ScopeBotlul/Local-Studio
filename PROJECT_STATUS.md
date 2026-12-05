@@ -1077,6 +1077,10 @@ Veröffentlichungsschritt auf ausdrücklichen Nutzerwunsch: Dropdown-Ergänzung 
 
 Veröffentlichung abgeschlossen: https://github.com/ScopeBotlul/Local-Studio/releases/tag/v0.39.1 ist Latest mit Installer, Portable-ZIP, SHA256SUMS und signierten Update-Metadaten. Beide öffentlichen Pakete vollständig zurückgeladen, Prüfsummen und Signatur verifiziert. Keine Nutzerdateien oder Modellgewichte veröffentlicht.
 
+Nachtrag zum gesperrten Comic-Formular: Ein Projekt im Wiederherstellungszustand hatte sichtbar geladene Comicdaten, aber deaktivierte Eingaben ohne Erklärung. Comic Studio zeigt nun einen lokalen Hinweis mit „Comic fortsetzen“; vorhandener Projekt-/Bildarbeitsstand-Recoverypfad wird wiederverwendet. Speichern/Neuanlegen bleibt bis zum Fortsetzen geschützt; keine automatische oder destruktive Wiederherstellung. Native Neustart-/Eingabeprüfung und Backend-Persistenzprüfung bestanden. Nur Quellstand korrigiert, noch kein weiterer Distributionsbuild.
+
+Veröffentlichungsschritt nach erneutem Nutzerbericht: Korrektur als Version 0.39.2 gebaut, einschließlich Inno-Installer und Portable-Paketierung. Neustart-/Eingabeprüfung mit echter Release-EXE bestanden; lokale Fortschreibungen und Seeds bleiben erhalten. Releasehinweise docs/RELEASE_0.39.2.md; keine neue GPU-Qualitäts- oder Installationsabnahme.
+
 Veröffentlichungsschritt auf ausdrücklichen Nutzerwunsch: Version 0.39.0 mit Comic Studio als optimierte Windows-App, Inno-Installer und Portable-ZIP gebaut. Update-Daten mit bestehendem Schlüssel signiert; geprüfte Pakete für ScopeBotlul/Local-Studio vorbereitet. Releasehinweise: docs/RELEASE_0.39.0.md. Die nachfolgenden Entwicklungsnotizen beschreiben den Stand vor diesem Build; die separate Releaseprüfung steht in TEST_MATRIX.md.
 
 Veröffentlichung abgeschlossen: https://github.com/ScopeBotlul/Local-Studio/releases/tag/v0.39.0 ist Latest mit Installer, Portable-ZIP, SHA256SUMS und signierten Update-Metadaten. Beide öffentlichen Pakete vollständig zurückgeladen und verifiziert; keine Modellgewichte oder Nutzerdateien veröffentlicht. Comic-GPU-Qualitätsprüfung steht weiterhin aus.
