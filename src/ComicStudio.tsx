@@ -4,10 +4,11 @@ import type {useProject} from './useProject';
 import type {useCreative} from './useCreative';
 import {projectApi,projectError} from './project-api';
 import {open} from '@tauri-apps/plugin-dialog';
-import {imageApi,imageError,validImageDimensions,type ImageRequest,type ImageReference,type IpAdapter,type ImageJob} from './image-api';
+import {imageApi,imageError,validImageDimensions,type ImageRequest,type ImageReference,type IpAdapter,type ImageJob,type ImageModel} from './image-api';
 import {creativeApi,creativeError,type CanvasDocument,type Layer} from './creative-state';
 import IpAdapterControls from './IpAdapterControls';
 import ImageDimensions from './ImageDimensions';
+import ImageModelSelect from './ImageModelSelect';
 import {balloonOverlay,comicId,duplicateScene,newComic,newScene,pageCanvas,pageCells,panelLayer,reorderScene,sceneGuides,scenePrompt,type ComicDocument,type ComicGuide,type ComicScene} from './comic-state';
 import './comic-studio.css';
 
@@ -23,6 +24,8 @@ function GuideEditor({guide,onChange,role,de,disabled,projects:p,workspace:w}:{g
 }
 export default function ComicStudio({active,workspace:w,projects:p,base,de,onEdit,onLayers}:Props){
  const t=(a:string,b:string)=>de?a:b,doc=w.data.comic??null;
+ const [models,setModels]=useState<ImageModel[]>([]),[modelsBusy,setModelsBusy]=useState(true);
+ useEffect(()=>{if(!active)return;let live=true;setModelsBusy(true);void invoke<ImageModel[]>('image_model_catalog').then(models=>{if(live)setModels(models);}).catch(e=>{if(live)setError(comicError(e,de));}).finally(()=>{if(live)setModelsBusy(false);});return()=>{live=false;};},[active]);
  const [selected,setSelected]=useState(''),[page,setPage]=useState(0),[listPage,setListPage]=useState(0),[preview,setPreview]=useState(''),[error,setError]=useState(''),[note,setNote]=useState(''),[busy,setBusy]=useState(false),[running,setRunning]=useState(false),[progress,setProgress]=useState(''),[activeJob,setActiveJob]=useState<string|null>(null),[pagePreview,setPagePreview]=useState(''),[format,setFormat]=useState('png');
  const stop=useRef(false),operation=useRef(false),owner=useRef(p.project?.id);owner.current=p.project?.id;
  const scene=doc?.scenes.find(s=>s.id===selected)??doc?.scenes[0];
@@ -61,6 +64,8 @@ export default function ComicStudio({active,workspace:w,projects:p,base,de,onEdi
  return <section className="page comic-studio"><header className="section-heading"><div><h1>Comic Studio</h1><p>{p.project?.name} · {doc.scenes.length} {t('Szenen','scenes')} · {w.saving?t('wird gesichert','saving'):t('lokaler Arbeitsstand','local workspace')}</p></div><div className="comic-actions"><button className="button secondary" disabled={busy||p.busy} onClick={()=>void p.open()}>{t('Projekt öffnen','Open project')}</button><button className="button secondary" disabled={busy||p.busy} onClick={()=>void p.save()}>{t('Projekt speichern','Save project')}</button><button className="button primary" disabled={locked||!doc.scenes.length||doc.scenes.some(s=>!readyScene(s))} onClick={()=>void renderScenes(doc.scenes.map(s=>s.id))}>{t('Gesamte Serie generieren','Generate entire series')}</button>{running&&<button className="button secondary" onClick={()=>{stop.current=true;if(activeJob)void imageApi.cancel(activeJob);}}>{t('Serie stoppen','Stop series')} · {progress}</button>}</div></header>
  {(error||w.error||p.error)&&<p role="alert" className="notice warning">{error||w.error||p.error}</p>}{note&&<p role="status">{note}</p>}
  <div className="comic-layout"><aside className="panel comic-settings"><h2>{t('Serie','Series')}</h2><fieldset disabled={locked}>
+ <label htmlFor="comic-model-library">{t('SDXL-Checkpoints aus der Modellbibliothek','SDXL checkpoints from the model library')}</label>
+ <ImageModelSelect id="comic-model-library" label="Comic model selection" models={models} loading={modelsBusy} value={doc.settings.modelPath} onChange={modelPath=>patch({settings:{...doc.settings,modelPath}})} de={de} safetensorsOnly disabled={locked}/>
  <label>{t('SDXL-Checkpoint','SDXL checkpoint')}<input aria-label="Comic model" value={doc.settings.modelPath} onChange={e=>patch({settings:{...doc.settings,modelPath:e.target.value}})}/></label>
  <button className="button secondary" onClick={()=>void act(async()=>{const path=await open({multiple:false,filters:[{name:'SDXL',extensions:['safetensors']}]});if(typeof path==='string')patch({settings:{...doc.settings,modelPath:path}});})}>{t('Modell wählen','Choose model')}</button>
  <label>{t('Globaler Stil-Prompt' ,'Global style prompt')}<textarea aria-label="Comic style prompt" rows={3} value={doc.stylePrompt} onChange={e=>patch({stylePrompt:e.target.value})}/></label><label>Negative Prompt<textarea aria-label="Comic negative prompt" rows={3} value={doc.negativePrompt} onChange={e=>patch({negativePrompt:e.target.value})}/></label>

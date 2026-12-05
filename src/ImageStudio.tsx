@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type Dispatch, type Po
 import { invoke } from '@tauri-apps/api/core';
 import ImageCanvas from './ImageCanvas';
 import ImageDimensions from './ImageDimensions';
+import ImageModelSelect,{modelDisplayName} from './ImageModelSelect';
 import { confirm, open } from '@tauri-apps/plugin-dialog';
 import { ArrowDown, ArrowUp, FolderOpen, ImagePlus, RefreshCw, Save, Search, X } from 'lucide-react';
 import { imagePhases as phases } from './ImageJobRow';
@@ -25,7 +26,7 @@ function savedPanelWidths():StudioPanelWidths{try{const value=JSON.parse(localSt
 
 // Advisory UI results only. Queue admission always checks current bytes and runtime.
 const readinessCache = new Map<string, {at:number;probe:ImageProbe}>();
-export const modelDisplayName=(name:string)=>name.replace(/\.safetensors$/i,'');
+export {modelDisplayName} from './ImageModelSelect';
 export function randomSeed(random:()=>number=()=>crypto.getRandomValues(new Uint32Array(1))[0]):number{return (random()>>>0)%4294967277;}
 
 export default function ImageStudio({ onAddToProject, projectDisabled, shortcuts, language, request, setRequest, selectModel, onRestore, selectedJob, disabled = false, galleryOnly = false, removeCensorTags=false, editing=false }: { onAddToProject: (id: string) => Promise<boolean>; projectDisabled: boolean; shortcuts: Shortcuts; language: Language; request: ImageRequest; setRequest: Dispatch<SetStateAction<ImageRequest>>; selectModel: (path: string) => void; onRestore: (request: ImageRequest) => void; selectedJob?: string | null; disabled?: boolean; galleryOnly?: boolean; removeCensorTags?:boolean;editing?:boolean }) {
@@ -110,12 +111,8 @@ export default function ImageStudio({ onAddToProject, projectDisabled, shortcuts
       {editing&&<ImageEditSource request={request} onChange={patch=>setRequest(r=>({...r,...patch}))} de={de} disabled={disabled||busy}/>}
       <div className="section-heading"><h2>{editing?(de?'2. Modell und Änderung':'2. Model and change'):(de?'Modell':'Model')}</h2><button type="button" className="text-button" disabled={busy} aria-label={de?'Modelldatei wählen':'Choose model file'} onClick={()=>void act(async()=>{const path=await open({multiple:false,filters:[{name:'SDXL · Safetensors',extensions:['safetensors']}]});if(typeof path==='string')modelPath(path);})}><FolderOpen size={17}/></button></div>
       <label className="field-label" htmlFor="image-model-library">{de?'SDXL-Checkpoints':'SDXL checkpoints'}</label>
-      <select id="image-model-library" className="image-model-select" disabled={modelsBusy} value={models.some(m=>m.path===request.modelPath)?request.modelPath:''} onChange={e=>modelPath(e.target.value)}>
-        <option value="">{modelsBusy?(de?'Modelle werden erkannt …':'Identifying models …'):request.modelPath?modelDisplayName(displayPath(request.modelPath).split(/[\\/]/).pop()??''):(de?'Modell auswählen …':'Select a model …')}</option>
-        {models.filter(model=>!editing||/\.safetensors$/i.test(model.path)).map(model=><option key={model.id} value={model.path}>{modelDisplayName(model.name)} · {formatGigabytes(model.totalBytes,language)}{model.restricted?' · 18+':''}</option>)}
-      </select>
+      <ImageModelSelect id="image-model-library" models={models} loading={modelsBusy} value={request.modelPath} onChange={modelPath} de={de} safetensorsOnly={!!editing}/>
       <div className={'image-model-status '+(probe?.ready?'ready':'')} role="status">{probeBusy?(de?'Ausführbarkeit wird automatisch geprüft …':'Checking readiness automatically …'):probe?.ready?`${probe.family ?? (de?'Bildmodell':'Image model')} ${de?'bereit · Prüfung vor dem Start automatisch':'ready · checked automatically before starting'}`:probe?(de?'Modell oder Laufzeit noch nicht bereit':'Model or runtime not ready'):(editing?(de?'SDXL-Checkpoint für die Bildbearbeitung wählen':'Choose an SDXL checkpoint for editing'):(de?'Vollständigen Bild-Checkpoint oder Qwen Image 2.1 GGUF wählen':'Choose a complete image checkpoint or Qwen Image 2.1 GGUF'))}</div>
-      {!modelsBusy&&!models.length&&<p className="hub-hint">{de?'Keine passenden Checkpoints in der Bibliothek. Über das Ordnersymbol eine Datei wählen.':'No compatible checkpoints in the library. Choose a file with the folder button.'}</p>}
       {probe&&!probe.ready&&<ul className="image-model-errors">{probe.missing.map(code=><li key={code}>{imageError(code,de)}</li>)}</ul>}
 
       {promptSearchOpen&&<div className="prompt-search" role="search"><Search size={15}/><input data-prompt-search value={promptSearch} onChange={e=>{setPromptSearch(e.target.value);setPromptMatch(0);}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();showPromptMatch(promptMatch+(e.shiftKey?-1:1));}if(e.key==='Escape'){e.preventDefault();setPromptSearchOpen(false);}}} placeholder={de?'In beiden Prompts suchen …':'Search both prompts …'}/><span>{promptMatches.length?`${Math.min(promptMatch+1,promptMatches.length)}/${promptMatches.length}`:'0/0'}</span><button type="button" className="icon-button" disabled={!promptMatches.length} aria-label={de?'Vorheriger Treffer':'Previous match'} onClick={()=>showPromptMatch(promptMatch-1)}><ArrowUp size={14}/></button><button type="button" className="icon-button" disabled={!promptMatches.length} aria-label={de?'Nächster Treffer':'Next match'} onClick={()=>showPromptMatch(promptMatch+1)}><ArrowDown size={14}/></button><button type="button" className="icon-button" aria-label={de?'Suche schließen':'Close search'} onClick={()=>setPromptSearchOpen(false)}><X size={14}/></button></div>}

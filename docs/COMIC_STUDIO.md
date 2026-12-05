@@ -4,7 +4,7 @@ Comic Studio steht direkt rechts neben **Bild erstellen**. Ein Comic gehört zum
 
 ## Serie einrichten
 
-1. Comic im aktuellen Projekt anlegen und einen vollständigen SDXL-Checkpoint wählen. Bildformat, Schritte, Guidance und Sampler einstellen.
+1. Comic im aktuellen Projekt anlegen und einen vollständigen SDXL-Checkpoint aus dem Modell-Dropdown wählen. Die Liste verwendet dieselbe Bibliothek wie das Bildstudio und zeigt die Größe in GB; Qwen-GGUFs werden hier ausgefiltert. Eigene Dateien können weiterhin direkt gewählt werden. Die Liste wird beim Öffnen des Comic-Bereichs aktualisiert. Bildformat, Schritte, Guidance und Sampler einstellen.
 2. Der globale Stil-Prompt und Negative Prompt gelten für die Serie. Charaktere erhalten Namen, feste Prompts und optional eigene IP-Adapter-Referenzen.
 3. Unter Zeichenstil, Charakter und Komposition die vorhandene IP-Adapter-Auswahl öffnen, Bild und passende Adapter-/CLIP-Vision-Safetensors auswählen und übernehmen. Referenzbilder werden in den Projektmedien gespeichert; Gewichte bleiben externe Dateien. Jeder Kanal hat eine eigene Stärke und einen Samplingzeitraum. Stil verwendet „style transfer“, Charakter „linear“, Komposition „composition“.
 4. Die zusätzliche Gewichtung unter der Referenz kann unmittelbar eingestellt werden. Eine Szene kann die globale Kompositionsreferenz überschreiben. Nicht benötigte Referenzen deaktivieren.
