@@ -450,6 +450,7 @@ $readme += "`r`nNeu in 0.38.0: IP-Adapter im SDXL-Bildstudio mit Referenzbild, A
 $readme += "`r`nNeu in 0.39.0: Comic Studio neben Bild erstellen. Stil-, Charakter- und`r`nKompositions-IP-Adapter, Charakterbibliothek, Storyboard und sequenzielle`r`nSeriengenerierung. Projekte mit Referenzbildern und Seeds (Format 7),`r`nComicseiten mit Sprechblasen und PNG/JPEG-Export. Benoetigt ComfyUI mit`r`nIPAdapterEncoder/IPAdapterEmbeds und passende SDXL-Gewichte. Kein echter`r`nGPU-Comiclauf nachgewiesen; keine Garantie getrennter Charakteridentitaeten.`r`n"
 $readme += "`r`nNeu in 0.39.1: Modell-Dropdown im Comic Studio mit GB-Anzeige und SDXL-Filter.`r`nNutzt dieselbe Modellbibliothek und Auswahlkomponente wie das Bildstudio.`r`nManuelle Dateiauswahl bleibt erhalten; gespeicherte Pfade bleiben sichtbar.`r`n"
 $readme += "`r`nNeu in 0.39.2: Comic Studio zeigt den Wiederherstellungszustand direkt an.`r`nComic fortsetzen gibt Dropdown und Textfelder frei; Szenen und Seeds bleiben`r`nerhalten. Bestehende Projekt-Wiederherstellung wird weiterverwendet.`r`n"
+$readme += "`r`nNeu in 0.39.3: Beenden fuer Updates blockiert nicht mehr an einer versteckten`r`nProjekt-Speicheroption im Wiederherstellungszustand. Die lokale Arbeitskopie`r`nbleibt erhalten. Normale Projekte koennen weiterhin vor dem Beenden speichern.`r`n"
 [IO.File]::WriteAllText((Join-Path $portableRoot 'LIESMICH.txt'), $readme, [Text.UTF8Encoding]::new($false))
 $archive = Join-Path $releaseRoot "Local-Studio-$version-hub-portable.zip"
 # Package only the known build files, never local test or user data.

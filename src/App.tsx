@@ -309,6 +309,7 @@ export default function App() {
         await projectRef.current.flush();
         const activeProject = projectRef.current.get();
         const imageState = await imageApi.workspace();
+        const canSaveProject = !!activeProject && !activeProject.recovery && !imageState.recoveryAvailable;
         const imageJobs = await imageApi.jobs();
         const imagesRunning = imageJobs.some(activeImage);
         const unsaved = imageState.unsaved;
@@ -326,7 +327,7 @@ export default function App() {
         let choice: ExitChoice = 'close';
         if (warnings.length || unsaved || gifPending.length || videoPending.length) {
           window.dispatchEvent(new CustomEvent('studio-modal', { detail: true }));
-          choice = await new Promise<ExitChoice>(resolve => setExitPrompt({ warnings, unsaved, gifUnsaved: gifPending.length + videoPending.length, imagesRunning, restoreSession: snapshotRef.current?.settings.restoreSession ?? false, project: !!activeProject && !activeProject.recovery, projectDirty: !!activeProject?.dirty, resolve: (value, save) => { saveProject = !!save; resolve(value); } }));
+          choice = await new Promise<ExitChoice>(resolve => setExitPrompt({ warnings, unsaved, gifUnsaved: gifPending.length + videoPending.length, imagesRunning, restoreSession: snapshotRef.current?.settings.restoreSession ?? false, project: canSaveProject, projectDirty: canSaveProject && !!activeProject?.dirty, resolve: (value, save) => { saveProject = canSaveProject && !!save; resolve(value); } }));
         }
         if (choice === 'cancel') { installing.current=false; return; }
         if (saveProject && !await projectRef.current.save()) { installing.current=false; return; }

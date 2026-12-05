@@ -5,8 +5,8 @@ export interface ExitPrompt { warnings: string[]; unsaved: number; gifUnsaved: n
 export default function ExitDialog({ prompt, language, onChoose: choose }: { prompt: ExitPrompt; language: Language; onChoose: (choice: ExitChoice, saveProject?: boolean) => void }) {
   const dialog = useRef<HTMLDialogElement>(null); const de = language === 'de';
   useEffect(() => { const element = dialog.current; element?.showModal(); return () => element?.close(); }, []);
-  const [saveProject, setSaveProject] = useState(!!prompt.projectDirty);
-  const onChoose = (choice: ExitChoice) => choose(choice, saveProject);
+  const [saveProject, setSaveProject] = useState(!!prompt.project && !!prompt.projectDirty);
+  const onChoose = (choice: ExitChoice) => choose(choice, !!prompt.project && saveProject);
   const images = prompt.unsaved > 0 || prompt.imagesRunning;
   const media = images || prompt.gifUnsaved > 0;
   return <dialog ref={dialog} className="image-exit-dialog" aria-labelledby="image-exit-title" onCancel={e => { e.preventDefault(); onChoose('cancel'); }}>
