@@ -1081,6 +1081,8 @@ Nachtrag zum gesperrten Comic-Formular: Ein Projekt im Wiederherstellungszustand
 
 Veröffentlichungsschritt nach erneutem Nutzerbericht: Korrektur als Version 0.39.2 gebaut, einschließlich Inno-Installer und Portable-Paketierung. Neustart-/Eingabeprüfung mit echter Release-EXE bestanden; lokale Fortschreibungen und Seeds bleiben erhalten. Releasehinweise docs/RELEASE_0.39.2.md; keine neue GPU-Qualitäts- oder Installationsabnahme.
 
+Veröffentlichung abgeschlossen: https://github.com/ScopeBotlul/Local-Studio/releases/tag/v0.39.2 ist Latest mit Installer, Portable-ZIP, SHA256SUMS und signierten Update-Metadaten. Beide öffentlichen Pakete vollständig zurückgeladen und verifiziert; keine Nutzerdateien oder Modellgewichte veröffentlicht.
+
 Veröffentlichungsschritt auf ausdrücklichen Nutzerwunsch: Version 0.39.0 mit Comic Studio als optimierte Windows-App, Inno-Installer und Portable-ZIP gebaut. Update-Daten mit bestehendem Schlüssel signiert; geprüfte Pakete für ScopeBotlul/Local-Studio vorbereitet. Releasehinweise: docs/RELEASE_0.39.0.md. Die nachfolgenden Entwicklungsnotizen beschreiben den Stand vor diesem Build; die separate Releaseprüfung steht in TEST_MATRIX.md.
 
 Veröffentlichung abgeschlossen: https://github.com/ScopeBotlul/Local-Studio/releases/tag/v0.39.0 ist Latest mit Installer, Portable-ZIP, SHA256SUMS und signierten Update-Metadaten. Beide öffentlichen Pakete vollständig zurückgeladen und verifiziert; keine Modellgewichte oder Nutzerdateien veröffentlicht. Comic-GPU-Qualitätsprüfung steht weiterhin aus.
